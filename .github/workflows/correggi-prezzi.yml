@@ -1,0 +1,34 @@
+name: Correggi prezzo risposta rapida
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  correggi:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Correggi index.html
+        run: |
+          python3 - <<'PY'
+          import re, pathlib
+          p = pathlib.Path('index.html')
+          s = p.read_text(encoding='utf-8')
+          n = s.count('9,99')
+          s = s.replace('RISPOSTA RAPIDA ONLINE — 9,99 €', 'RISPOSTA RAPIDA ONLINE — 19 €')
+          s, a = re.subn(r'(Risposta Rapida Online</h2>.{0,900}?)9,99 €', r'\g<1>19 €', s, count=1, flags=re.S)
+          s, b = re.subn(r'(Risposta Rapida Online</h3>.{0,900}?)9,99€', r'\g<1>19 €', s, count=1, flags=re.S)
+          s, c = re.subn(r'(<a[^>]*href=")[^"]*("[^>]*>\s*RISPOSTA RAPIDA ONLINE)', r'\g<1>prenota.html\g<2>', s, count=1)
+          s, d = re.subn(r'(<a[^>]*href=")[^"]*("[^>]*>\s*RICHIEDILA ORA)', r'\g<1>prenota.html\g<2>', s, count=1)
+          print('9,99 prima', n, 'dopo', s.count('9,99'), 'sostituzioni', a, b, c, d)
+          assert 'RISPOSTA RAPIDA ONLINE — 19 €' in s
+          p.write_text(s, encoding='utf-8')
+          PY
+      - name: Pubblica correzione
+        run: |
+          git config user.name "legalbusinessconsultingep"
+          git config user.email "legalbusinessconsultingep@gmail.com"
+          git rm -q .github/workflows/correggi-prezzi.yml
+          git add index.html
+          git commit -m "Correggi prezzo risposta rapida a 19 euro"
+          git push
