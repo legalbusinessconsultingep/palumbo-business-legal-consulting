@@ -1,0 +1,32 @@
+name: Allinea scheda risposta rapida
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  allinea:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Allinea index.html
+        run: |
+          python3 - <<'PY'
+          import re, pathlib
+          p = pathlib.Path('index.html')
+          s = p.read_text(encoding='utf-8')
+          i = s.find('SERVIZIO ONLINE')
+          assert i > 0
+          j = s.find('9,99€', i)
+          assert 0 < j - i < 3000, (i, j)
+          s = s[:j] + '19 €' + s[j+6:]
+          print('scheda allineata, restanti 9,99', s.count('9,99'))
+          p.write_text(s, encoding='utf-8')
+          PY
+      - name: Pubblica allineamento
+        run: |
+          git config user.name "legalbusinessconsultingep"
+          git config user.email "legalbusinessconsultingep@gmail.com"
+          git rm -q .github/workflows/allinea-scheda.yml
+          git add index.html
+          git commit -m "Allinea scheda risposta rapida a 19 euro"
+          git push
