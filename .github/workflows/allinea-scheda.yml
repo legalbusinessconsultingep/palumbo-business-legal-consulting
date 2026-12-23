@@ -14,10 +14,10 @@ jobs:
           import re, pathlib
           p = pathlib.Path('index.html')
           s = p.read_text(encoding='utf-8')
-          i = s.find('Primo passo')
+          i = s.find('ACQUISTA ORA')
           assert i > 0, i
-          j = s.find('9,99€', i)
-          assert j > i, (i, j)
+          j = s.rfind('9,99€', 0, i)
+          assert j > 0, (i, j)
           s = s[:j] + '19 €' + s[j+6:]
           print('scheda allineata, restanti 9,99', s.count('9,99'))
           p.write_text(s, encoding='utf-8')
