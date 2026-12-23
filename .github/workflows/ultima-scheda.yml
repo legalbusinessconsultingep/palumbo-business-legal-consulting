@@ -1,0 +1,37 @@
+name: Ultima scheda risposta rapida
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  correggi:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Correggi index.html
+        run: |
+          python3 - <<'PY'
+          import re, pathlib, html
+          p = pathlib.Path('index.html')
+          s = p.read_text(encoding='utf-8')
+          done = False
+          for m in re.finditer(r'9,99\s*(?:€|&euro;)', s):
+              after = html.unescape(re.sub(r'<[^>]+>', ' ', s[m.end():m.end()+1500])).lower()
+              after = re.sub(r'\s+', ' ', after)
+              print('CTX-DOPO', after[:160])
+              if not done and 'acquista' in after[:400]:
+                  s = s[:m.start()] + '19 €' + s[m.end():]
+                  done = True
+                  break
+          assert done
+          print('restanti 9,99', s.count('9,99'))
+          p.write_text(s, encoding='utf-8')
+          PY
+      - name: Pubblica correzione
+        run: |
+          git config user.name "legalbusinessconsultingep"
+          git config user.email "legalbusinessconsultingep@gmail.com"
+          git rm -q .github/workflows/ultima-scheda.yml
+          git add index.html
+          git commit -m "Allinea scheda risposta rapida a 19 euro"
+          git push
