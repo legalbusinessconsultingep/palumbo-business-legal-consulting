@@ -1,0 +1,30 @@
+name: Correggi scheda e kit
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  correggi:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Correggi index.html
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          p = pathlib.Path('index.html')
+          s = p.read_text(encoding='utf-8')
+          print('occorrenze 9,99€ senza spazio', s.count('9,99€'), 'da 19', s.count('da 19 €'))
+          s = s.replace('da 19 €', 'da 9,99 €', 1)
+          s = s.replace('9,99€', '19 €', 1)
+          print('restanti 9,99', s.count('9,99'))
+          p.write_text(s, encoding='utf-8')
+          PY
+      - name: Pubblica correzione
+        run: |
+          git config user.name "legalbusinessconsultingep"
+          git config user.email "legalbusinessconsultingep@gmail.com"
+          git rm -q .github/workflows/correggi-scheda.yml
+          git add index.html
+          git commit -m "Allinea scheda risposta rapida e ripristina prezzo kit"
+          git push
