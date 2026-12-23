@@ -14,7 +14,7 @@ jobs:
           import re, pathlib
           p = pathlib.Path('index.html')
           s = p.read_text(encoding='utf-8')
-          i = s.lower().find('acquista ora')
+          i = s.lower().find('acquista')
           assert i > 0, i
           m = list(re.finditer(r'9,99\s*(?:€|&euro;)', s[:i]))
           assert m
