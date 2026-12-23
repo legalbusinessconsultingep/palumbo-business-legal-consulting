@@ -14,11 +14,12 @@ jobs:
           import re, pathlib
           p = pathlib.Path('index.html')
           s = p.read_text(encoding='utf-8')
-          i = s.find('ACQUISTA ORA')
+          i = s.lower().find('acquista ora')
           assert i > 0, i
-          j = s.rfind('9,99€', 0, i)
-          assert j > 0, (i, j)
-          s = s[:j] + '19 €' + s[j+6:]
+          m = list(re.finditer(r'9,99\s*(?:€|&euro;)', s[:i]))
+          assert m
+          j = m[-1].start()
+          s = s[:j] + '19 €' + s[m[-1].end():]
           print('scheda allineata, restanti 9,99', s.count('9,99'))
           p.write_text(s, encoding='utf-8')
           PY
