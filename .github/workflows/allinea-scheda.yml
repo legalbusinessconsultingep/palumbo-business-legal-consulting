@@ -14,8 +14,8 @@ jobs:
           import re, pathlib
           p = pathlib.Path('index.html')
           s = p.read_text(encoding='utf-8')
-          i = s.find('SERVIZIO ONLINE')
-          assert i > 0
+          i = s.find('Primo passo')
+          assert i > 0, i
           j = s.find('9,99€', i)
           assert j > i, (i, j)
           s = s[:j] + '19 €' + s[j+6:]
