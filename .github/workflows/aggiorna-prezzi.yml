@@ -1,0 +1,60 @@
+name: Aggiorna prezzi e prenotazione
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  aggiorna:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Aggiorna index.html
+        run: |
+          python3 - <<'PY'
+          import re, pathlib
+          p = pathlib.Path('index.html')
+          s = p.read_text(encoding='utf-8', errors='strict')
+          orig = s
+          s = s.replace('Risposta rapida — € 9,99', 'Risposta rapida — 19 €')
+          s = s.replace('Risposta rapida a € 9,99', 'Risposta rapida a 19 €')
+          s = s.replace('a partire da € 9,99', 'con screening gratuito di 10 minuti')
+          section = '''<!-- prezzi-prenota-2026 -->
+          <section id="prezzi" style="max-width:1100px;margin:0 auto;padding:64px 20px;font-family:inherit;color:#0F2B46">
+          <p style="letter-spacing:.12em;text-transform:uppercase;color:#B08A2E;font-weight:700;font-size:13px">Prezzi chiari, approvati il 23 dicembre 2026</p>
+          <h2 style="font-size:clamp(28px,4vw,42px);line-height:1.15;margin:10px 0 14px">Prezzi e prenotazione online</h2>
+          <p style="font-size:17px;line-height:1.65;max-width:780px">Assistenza esclusivamente <strong>stragiudiziale e online</strong>: orientamento, documenti e consulenza preventiva, senza rappresentanza in giudizio e senza alcuna promessa di esito. Ogni incarico viene confermato per iscritto prima dell'inizio.</p>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin:28px 0">
+          <div style="border:1px solid #d8dee6;border-radius:14px;padding:20px;background:#fff"><h3>Screening 10 minuti</h3><p style="font-size:28px;font-weight:800">Gratuito</p><p>Primo inquadramento e verifica di fattibilità.</p></div>
+          <div style="border:1px solid #d8dee6;border-radius:14px;padding:20px;background:#fff"><h3>Risposta rapida</h3><p style="font-size:28px;font-weight:800">19 €</p><p>Quesito circoscritto, risposta scritta essenziale.</p></div>
+          <div style="border:1px solid #d8dee6;border-radius:14px;padding:20px;background:#fff"><h3>Consulenza online</h3><p style="font-size:28px;font-weight:800">35 € / 60 €</p><p>30 minuti: 35 €. 60 minuti: 60 €.</p></div>
+          <div style="border:1px solid #d8dee6;border-radius:14px;padding:20px;background:#fff"><h3>ISEE</h3><p style="font-size:28px;font-weight:800">25 € / 35 €</p><p>ISEE base: 25 €. ISEE con verifica: 35 €.</p></div>
+          <div style="border:1px solid #d8dee6;border-radius:14px;padding:20px;background:#fff"><h3>NASpI</h3><p style="font-size:28px;font-weight:800">40 €</p><p>Supporto documentale e orientamento sulla domanda.</p></div>
+          <div style="border:1px solid #d8dee6;border-radius:14px;padding:20px;background:#fff"><h3>Locazioni</h3><p style="font-size:28px;font-weight:800">60 €</p><p>Analisi e orientamento stragiudiziale sui rapporti locativi.</p></div>
+          <div style="border:1px solid #d8dee6;border-radius:14px;padding:20px;background:#fff"><h3>Contratti</h3><p style="font-size:28px;font-weight:800">90–150 €</p><p>Revisione o impostazione contrattuale, in base alla complessità.</p></div>
+          <div style="border:1px solid #d8dee6;border-radius:14px;padding:20px;background:#fff"><h3>GDPR</h3><p style="font-size:28px;font-weight:800">149 €</p><p>Pacchetto privacy essenziale per attività e professionisti.</p></div>
+          <div style="border:1px solid #d8dee6;border-radius:14px;padding:20px;background:#fff"><h3>Assistenza mensile</h3><p style="font-size:28px;font-weight:800">79 / 149 / 249 €</p><p>Tre livelli mensili, in base a volume e continuità richiesti.</p></div>
+          </div>
+          <p style="font-size:16px;line-height:1.6">Per prenotare: <a href="prenota.html" style="display:inline-block;background:#0F2B46;color:#fff;padding:14px 24px;border-radius:10px;text-decoration:none;font-weight:700">Vai alla pagina di prenotazione</a></p>
+          <p style="font-size:15px;line-height:1.6">Oppure scrivi a <a href="mailto:legalbusinessconsultingep@gmail.com">legalbusinessconsultingep@gmail.com</a>. Nessun pagamento è richiesto per lo screening gratuito; eventuali costi di terzi o tributi, se dovuti, vengono indicati prima della conferma.</p>
+          </section>
+          <!-- /prezzi-prenota-2026 -->'''
+          if 'prezzi-prenota-2026' in s:
+              s = re.sub(r'<!-- prezzi-prenota-2026 -->.*?<!-- /prezzi-prenota-2026 -->', section, s, flags=re.S)
+          elif '<footer' in s:
+              s = s.replace('<footer', section + '\n<footer', 1)
+          elif '</body>' in s:
+              s = s.replace('</body>', section + '\n</body>', 1)
+          else:
+              raise SystemExit('Punto di inserimento non trovato')
+          assert 'prenota.html' in s and '19 €' in s and len(s) > len(orig) - 500
+          p.write_text(s, encoding='utf-8')
+          print('index aggiornato', len(orig), '->', len(s))
+          PY
+      - name: Pubblica aggiornamento
+        run: |
+          git config user.name "legalbusinessconsultingep"
+          git config user.email "legalbusinessconsultingep@gmail.com"
+          git rm -q .github/workflows/aggiorna-prezzi.yml
+          git add index.html
+          git commit -m "Aggiorna prezzi approvati e sezione prenotazione 23 dicembre 2026"
+          git push
